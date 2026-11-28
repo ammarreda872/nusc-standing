@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICPC Community NUSC — Weekly Standing Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cairo:wght@600;700;800;900&family=Caveat:wght@700&family=Montserrat:wght@700;800;900&family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --royal-blue: #1F5FBF;
+      --crimson-red: #C62828;
+      --golden-yellow: #F5B323;
+      --cream: #FBF3E4;
+      --dark-navy: #1B2A41;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #0b1120;
+      color: #FBF3E4;
+      overflow-x: hidden;
+    }
+
+    .font-pixel {
+      font-family: 'Silkscreen', 'Press Start 2P', monospace;
+    }
+
+    .font-pixel-strict {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-display-en {
+      font-family: 'Montserrat', 'Anton', sans-serif;
+    }
+
+    .font-display-ar {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+    }
+
+    .font-script {
+      font-family: 'Caveat', cursive;
+    }
+
+    .pixelated {
+      image-rendering: pixelated;
+      shape-rendering: crispEdges;
+    }
+
+    .pixel-box-shadow {
+      box-shadow: 4px 4px 0px #0f172a;
+    }
+
+    .pixel-box-gold {
+      box-shadow: 4px 4px 0px #F5B323;
+    }
+
+    .pixel-box-blue {
+      box-shadow: 4px 4px 0px #1F5FBF;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1F5FBF;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F5B323;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#F5B323] selection:text-[#1B2A41]">
+
+  <!-- ==================== 1. PIN LOCK SCREEN OVERLAY ==================== -->
+  <div id="pin-lock-overlay" class="fixed inset-0 z-50 bg-[#0b1120]/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="pin-card" class="w-full max-w-md bg-[#1B2A41] border-4 border-[#F5B323] rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden"
+      style="box-shadow: 8px 8px 0px #1F5FBF;">
+      <!-- Corner Pixel Accents -->
+      <div class="absolute top-2 left-2 w-3 h-3 bg-[#C62828]"></div>
+      <div class="absolute top-2 right-2 w-3 h-3 bg-[#1F5FBF]"></div>
+      <div class="absolute bottom-2 left-2 w-3 h-3 bg-[#1F5FBF]"></div>
+      <div class="absolute bottom-2 right-2 w-3 h-3 bg-[#C62828]"></div>
+
+      <!-- Pixel Emblem -->
+      <div class="mx-auto w-20 h-20 rounded-2xl bg-[#111b2b] border-2 border-[#FBF3E4] flex items-center justify-center mb-4 pixel-box-blue">
+        <svg class="w-14 h-14 pixelated" viewBox="0 0 24 24" fill="none">
+          <rect x="1" y="9" width="7" height="9" fill="#1F5FBF" stroke="#FBF3E4" stroke-width="1"/>
+          <rect x="3" y="11" width="3" height="5" fill="#F5B323"/>
+          <rect x="9" y="10" width="6" height="8" fill="#FBF3E4"/>
+          <rect x="11.5" y="10" width="1" height="8" fill="#C62828"/>
+          <rect x="17" y="4" width="5" height="6" fill="#C62828"/>
+          <rect x="18" y="3" width="3" height="1" fill="#C62828"/>
+          <rect x="19" y="10" width="1" height="7" fill="#FBF3E4"/>
+          <rect x="9" y="2" width="6" height="5" fill="#F5B323"/>
+        </svg>
+      </div>
+
+      <div class="font-pixel text-xs text-[#F5B323] tracking-widest mb-1">ICPC COMMUNITY NUSC</div>
+      <h2 class="text-xl sm:text-2xl font-black text-[#FBF3E4] mb-1">منطقة المنظمين الخاصة</h2>
+      <p class="text-xs text-slate-300 mb-6">أدخل رمز الدخول (PIN) لفتح مولّد كروت الـ Weekly Standing</p>
+
+      <div class="max-w-[240px] mx-auto mb-4">
+        <input type="password" id="pin-input" maxlength="8" inputmode="numeric" autocomplete="off"
+          placeholder="••••"
+          oninput="handlePinTyping(this.value)"
+          onkeydown="if(event.key==='Enter') verifyPin()"
+          class="w-full text-center font-pixel text-2xl tracking-[0.45em] bg-[#0f172a] border-2 border-[#1F5FBF] focus:border-[#F5B323] text-[#F5B323] rounded-xl py-3 px-4 outline-none transition" />
+      </div>
+
+      <p id="pin-error-msg" class="hidden text-xs font-bold text-[#ff6b6b] mb-3">رمز الدخول غير صحيح! حاول مرة أخرى.</p>
+
+      <button onclick="verifyPin()"
+        class="w-full max-w-[240px] bg-[#F5B323] hover:bg-[#e0a019] text-[#1B2A41] font-extrabold text-sm py-3 px-6 rounded-xl transition cursor-pointer pixel-box-shadow">
+        دخول للأداة 🔓
+      </button>
+
+      <div class="mt-5 pt-3 border-t border-slate-700/70 text-[11px] text-slate-400">
+        الرمز الافتراضي للمنظمين: <span class="font-pixel text-[#F5B323]">2026</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. TOP HEADER & CONTROL BAR ==================== -->
+  <header class="bg-[#1B2A41] border-b-2 border-[#1F5FBF] sticky top-0 z-30 shadow-xl">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Auto-Save Status -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-[#111b2b] border-2 border-[#F5B323] flex items-center justify-center shrink-0">
+          <svg class="w-8 h-8 pixelated" viewBox="0 0 24 24" fill="none">
+            <rect x="1" y="9" width="7" height="9" fill="#1F5FBF" stroke="#FBF3E4" stroke-width="1"/>
+            <rect x="3" y="11" width="3" height="5" fill="#F5B323"/>
+            <rect x="9" y="10" width="6" height="8" fill="#FBF3E4"/>
+            <rect x="11.5" y="10" width="1" height="8" fill="#C62828"/>
+            <rect x="17" y="4" width="5" height="6" fill="#C62828"/>
+            <rect x="19" y="10" width="1" height="7" fill="#FBF3E4"/>
+            <rect x="9" y="2" width="6" height="5" fill="#F5B323"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-black text-[#FBF3E4]">ICPC Community NUSC</h1>
+            <span class="font-pixel text-[10px] bg-[#C62828] text-white px-2 py-0.5 rounded">WEEKLY STANDING</span>
+            <span id="save-status-badge" class="text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+              تم الحفظ تلقائياً ✓
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-300">أداة المنظمين لتوليد كروت ترتيب الشيتات (1080×1080 PNG)</p>
+        </div>
+      </div>
+
+      <!-- Primary Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- View Mode Toggle -->
+        <div class="bg-[#0f172a] p-1 rounded-xl border border-slate-700 flex items-center">
+          <button onclick="setViewMode('grid')" id="btn-mode-grid"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1F5FBF] text-white">
+            شبكة التعديل
+          </button>
+          <button onclick="setViewMode('fb')" id="btn-mode-fb"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white">
+            معاينة بوست فيسبوك
+          </button>
+        </div>
+
+        <!-- Download All PNGs -->
+        <button onclick="downloadAllCards()" id="btn-download-all"
+          class="bg-[#F5B323] hover:bg-[#e0a11b] text-[#1B2A41] font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span>تحميل الكل (PNG)</span>
+          <span id="cards-count-pill" class="bg-[#1B2A41] text-[#F5B323] px-1.5 py-0.2 rounded text-[10px] font-pixel">5</span>
+        </button>
+
+        <!-- Copy Standalone HTML Code for GitHub/Vercel -->
+        <button onclick="copySourceCode()"
+          class="bg-[#1F5FBF] hover:bg-[#194e9e] text-white font-bold text-xs px-3 py-2.5 rounded-xl border border-blue-400/30 transition flex items-center gap-1.5 cursor-pointer"
+          title="نسخ كود الصفحة بالكامل لرفعه على GitHub أو Vercel">
+          <span>📋 نسخ كود الصفحة (HTML)</span>
+        </button>
+
+        <!-- PIN & Settings Modal Button -->
+        <button onclick="openSettingsModal()"
+          class="bg-slate-800 hover:bg-slate-700 text-[#FBF3E4] border border-slate-600 font-bold text-xs px-3 py-2.5 rounded-xl transition cursor-pointer"
+          title="إعدادات رمز الدخول والروابط">
+          ⚙️ الإعدادات / PIN
+        </button>
+      </div>
+    </div>
+
+    <!-- Secondary Global Settings Bar -->
+    <div class="bg-[#131f33] border-t border-slate-700/70">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+        <!-- Sheet Name -->
+        <div>
+          <label class="block text-[11px] font-bold text-[#F5B323] mb-1">اسم الشيت / الأسبوع</label>
+          <input type="text" id="global-sheet" oninput="updateGlobal('sheetTitle', this.value)"
+            placeholder="SHEET #01"
+            class="w-full bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+        </div>
+
+        <!-- Level Subtitle -->
+        <div>
+          <label class="block text-[11px] font-bold text-[#F5B323] mb-1">المستوى (Level)</label>
+          <input type="text" id="global-level" oninput="updateGlobal('levelTitle', this.value)"
+            placeholder="LEVEL 0 • DATA TYPES"
+            class="w-full bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+        </div>
+
+        <!-- Card Count Selector (3 to 10) -->
+        <div>
+          <label class="block text-[11px] font-bold text-[#F5B323] mb-1">عدد المراكز (3 - 10)</label>
+          <select id="global-count" onchange="changeRankCount(parseInt(this.value, 10))"
+            class="w-full bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none cursor-pointer">
+            <option value="3">Top 3 (أول 3 مراكز)</option>
+            <option value="4">Top 4 (أول 4 مراكز)</option>
+            <option value="5" selected>Top 5 (أول 5 مراكز)</option>
+            <option value="6">Top 6 (أول 6 مراكز)</option>
+            <option value="7">Top 7 (أول 7 مراكز)</option>
+            <option value="8">Top 8 (أول 8 مراكز)</option>
+            <option value="9">Top 9 (أول 9 مراكز)</option>
+            <option value="10">Top 10 (أول 10 مراكز)</option>
+          </select>
+        </div>
+
+        <!-- Theme Switcher -->
+        <div>
+          <label class="block text-[11px] font-bold text-[#F5B323] mb-1">ألوان الكروت</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="setTheme('navy')" id="btn-theme-navy"
+              class="py-1.5 px-2 rounded-lg border-2 border-[#F5B323] bg-[#1B2A41] text-[#FBF3E4] text-[11px] font-bold cursor-pointer">
+              كحلي × أزرق
+            </button>
+            <button onclick="setTheme('cream')" id="btn-theme-cream"
+              class="py-1.5 px-2 rounded-lg border border-slate-600 bg-[#FBF3E4] text-[#1B2A41] text-[11px] font-bold cursor-pointer">
+              كريمي فاتح
+            </button>
+          </div>
+        </div>
+
+        <!-- Pixel Background Density -->
+        <div>
+          <label class="block text-[11px] font-bold text-[#F5B323] mb-1">رموز البيكسل في الخلفية</label>
+          <select id="global-density" onchange="updateGlobal('pixelDensity', this.value)"
+            class="w-full bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none cursor-pointer">
+            <option value="none">بدون رموز (None)</option>
+            <option value="light">خفيفة (Light)</option>
+            <option value="medium" selected>متوسطة (Medium)</option>
+            <option value="rich">كثيفة (Rich)</option>
+          </select>
+        </div>
+
+        <!-- Upload Custom Community Logo -->
+        <div class="flex items-center gap-1.5">
+          <label class="flex-1 flex items-center justify-center gap-1.5 bg-[#1F5FBF]/25 hover:bg-[#1F5FBF]/40 border border-dashed border-[#1F5FBF] text-[#FBF3E4] rounded-lg py-1.5 px-2 cursor-pointer transition text-[11px] font-bold">
+            <span>🖼️ رفع لوجو الكوميونتي</span>
+            <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+          </label>
+          <button onclick="clearCustomLogo()" id="btn-clear-logo" title="استخدام لوجو البيكسل الافتراضي"
+            class="hidden bg-slate-700 hover:bg-[#C62828] text-white text-[11px] font-bold px-2 py-1.5 rounded-lg cursor-pointer">
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 3. MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6">
+
+    <!-- Mode A: Edit Grid (All Cards Side-by-Side for Fast Editing & Individual PNG Download) -->
+    <div id="edit-grid-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <!-- Cards injected dynamically -->
+    </div>
+
+    <!-- Mode B: Facebook Multi-Photo Post Preview (2 Big Top + 3 Bottom with +N Overlay) -->
+    <div id="fb-preview-container" class="hidden max-w-[780px] mx-auto space-y-4">
+      <div class="bg-[#1B2A41] border border-slate-700 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-black text-[#F5B323]">معاينة شكل البوست على فيسبوك (Facebook Album Layout)</h2>
+          <p class="text-xs text-slate-300">يعرض أول صورتين بحجم كبير في الأعلى وباقي الصور في الأسفل كما تظهر في منشورات فيسبوك.</p>
+        </div>
+        <button onclick="setViewMode('grid')" class="bg-[#1F5FBF] hover:bg-blue-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+          العودة لشبكة التعديل
+        </button>
+      </div>
+
+      <!-- Simulated Facebook Post Frame -->
+      <div class="bg-[#18191a] border border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl">
+        <!-- Mock Post Caption -->
+        <div class="p-4 text-right space-y-2 border-b border-slate-800" dir="rtl">
+          <div class="flex items-center gap-2.5 mb-2">
+            <div class="w-10 h-10 rounded-full bg-[#1F5FBF] border border-[#F5B323] flex items-center justify-center font-pixel text-xs font-bold">ICPC</div>
+            <div>
+              <div class="text-sm font-bold text-white">ICPC Community NUSC</div>
+              <div class="text-[11px] text-slate-400">Just now • 🌍</div>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            أسبوع جديد وتحدي جديد وناس جديدة بتثبت نفسها! 🔥<br>
+            بعد أسبوع من الـ Problem Solving والمجهود، جه الوقت نشوف مين قدر يحقق أعلى أداء ويتصدر ترتيب <span id="fb-caption-sheet" class="text-[#F5B323] font-bold">SHEET #01</span> 🏆
+          </p>
+        </div>
+
+        <!-- 2 Top + 3 Bottom Grid -->
+        <div id="fb-album-grid" class="grid grid-cols-6 gap-1 bg-black p-1">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== 4. SETTINGS & PIN MODAL ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-[#1B2A41] border-2 border-[#F5B323] rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="text-base font-black text-[#F5B323]">⚙️ إعدادات المنظمين وروابط الفوتر</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- PIN Settings -->
+      <div class="bg-[#111b2b] p-3.5 rounded-xl border border-slate-700 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-[#FBF3E4]">حماية الأداة برمز دخول (PIN Lock)</span>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-[#F5B323] font-bold">
+            <input type="checkbox" id="setting-pin-enabled" onchange="togglePinEnabled(this.checked)" class="accent-[#F5B323] w-4 h-4">
+            <span>مفعّل</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="setting-pin-value" maxlength="8" inputmode="numeric" placeholder="رمز الدخول الجديد (مثال: 2026)"
+            class="flex-1 bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-3 py-2 text-xs font-pixel text-[#F5B323] outline-none" />
+          <button onclick="saveNewPin()" class="bg-[#1F5FBF] hover:bg-blue-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg cursor-pointer">
+            تحديث PIN
+          </button>
+        </div>
+      </div>
+
+      <!-- Social Media Handles in Card Footer -->
+      <div class="bg-[#111b2b] p-3.5 rounded-xl border border-slate-700 space-y-2.5">
+        <span class="block text-xs font-bold text-[#FBF3E4]">روابط السوشيال ميديا أسفل الكارت</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-0.5">اسم الكوميونتي في الفوتر</label>
+            <input type="text" id="setting-footer-brand" oninput="updateGlobal('footerBrand', this.value)"
+              class="w-full bg-[#0b1120] border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-0.5">Facebook / Instagram Handle</label>
+            <input type="text" id="setting-social-fb" oninput="updateGlobal('socialFb', this.value)"
+              class="w-full bg-[#0b1120] border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-0.5">LinkedIn Handle</label>
+            <input type="text" id="setting-social-in" oninput="updateGlobal('socialIn', this.value)"
+              class="w-full bg-[#0b1120] border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-0.5">Codeforces / Group</label>
+            <input type="text" id="setting-social-cf" oninput="updateGlobal('socialCf', this.value)"
+              class="w-full bg-[#0b1120] border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Reset & Lock Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button onclick="resetAllToDefault()"
+          class="bg-[#C62828]/20 hover:bg-[#C62828] text-red-200 hover:text-white border border-[#C62828] text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+          🔄 إعادة ضبط المصنع (Reset)
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button onclick="lockNow()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+            🔒 قفل الشاشة الآن
+          </button>
+          <button onclick="closeSettingsModal()" class="bg-[#F5B323] text-[#1B2A41] text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+            تم
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#1B2A41] border-2 border-[#C62828] rounded-2xl p-5 text-center space-y-4">
+      <div class="text-3xl">⚠️</div>
+      <h4 class="text-base font-black text-white">تأكيد إعادة الضبط</h4>
+      <p class="text-xs text-slate-300">هل أنت متأكد من مسح جميع التعديلات والصور المحفوظة والعودة للقيم الافتراضية؟</p>
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="executeReset()" class="bg-[#C62828] hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+          نعم، امسح الكل
+        </button>
+        <button onclick="closeConfirmModal()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed bottom-5 left-5 z-50 hidden bg-[#1B2A41] border-2 border-[#F5B323] text-[#FBF3E4] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5">
+    <span class="text-base">✨</span>
+    <span id="toast-msg" class="text-xs sm:text-sm font-bold"></span>
+  </div>
+
+  <!-- Offscreen 1080x1080 Export Canvas -->
+  <canvas id="export-canvas" width="1080" height="1080" class="hidden"></canvas>
+
+  <script>
+    const STORAGE_KEY = 'icpc_nusc_weekly_standing_v2';
+    const AUTH_SESSION_KEY = 'icpc_nusc_unlocked_session';
+
+    const ORDINALS = [
+      '', 'First Place', 'Second Place', 'Third Place', 'Fourth Place', 'Fifth Place',
+      'Sixth Place', 'Seventh Place', 'Eighth Place', 'Ninth Place', 'Tenth Place'
+    ];
+
+    function createPixelAvatar(bg = '#1F5FBF', accent = '#F5B323') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="460" height="460" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <rect width="32" height="32" fill="${bg}"/>
+        <rect x="0" y="0" width="32" height="2" fill="#1B2A41" opacity="0.35"/>
+        <rect x="0" y="30" width="32" height="2" fill="#1B2A41" opacity="0.35"/>
+        <rect x="11" y="6" width="10" height="2" fill="#1B2A41"/>
+        <rect x="10" y="8" width="12" height="9" fill="#FBF3E4"/>
+        <rect x="10" y="7" width="12" height="3" fill="#1B2A41"/>
+        <rect x="9" y="9" width="2" height="4" fill="#1B2A41"/>
+        <rect x="21" y="9" width="2" height="4" fill="#1B2A41"/>
+        <rect x="11" y="11" width="4" height="3" fill="#1B2A41"/>
+        <rect x="17" y="11" width="4" height="3" fill="#1B2A41"/>
+        <rect x="15" y="12" width="2" height="1" fill="#1B2A41"/>
+        <rect x="12" y="12" width="2" height="1" fill="${accent}"/>
+        <rect x="18" y="12" width="2" height="1" fill="${accent}"/>
+        <rect x="7" y="19" width="18" height="13" fill="#1B2A41"/>
+        <rect x="9" y="20" width="14" height="12" fill="#C62828"/>
+        <rect x="14" y="20" width="4" height="12" fill="#FBF3E4"/>
+        <rect x="11" y="25" width="10" height="6" fill="${accent}"/>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function getDefaultState() {
+      const sampleNames = [
+        'ADAM AHMED', 'TAHA AHMED', 'MAGDY MOHAMED', 'ISLAM MOHAMED', 'MOATAZ SAAD',
+        'OMAR KHALED', 'YOUSSEF ALI', 'MAHMOUD HASSAN', 'SARA IBRAHIM', 'NOUR ELDIN'
+      ];
+      const avatars = [
+        createPixelAvatar('#1F5FBF', '#F5B323'),
+        createPixelAvatar('#1B2A41', '#F5B323'),
+        createPixelAvatar('#C62828', '#FBF3E4'),
+        createPixelAvatar('#1F5FBF', '#FBF3E4'),
+        createPixelAvatar('#1B2A41', '#C62828')
+      ];
+
+      const trainees = Array.from({ length: 10 }, (_, idx) => {
+        const rank = idx + 1;
+        return {
+          rank,
+          name: sampleNames[idx],
+          subtitle: ORDINALS[rank],
+          score: `${Math.max(12, 27 - rank)}/26 SOLVED`,
+          showScore: true,
+          photo: avatars[idx % avatars.length],
+          zoom: 100,
+          offsetY: 0
+        };
+      });
+
+      return {
+        pinEnabled: true,
+        pinCode: '2026',
+        theme: 'navy',
+        viewMode: 'grid',
+        rankCount: 5,
+        sheetTitle: 'SHEET #01',
+        levelTitle: 'LEVEL 0 • DATA TYPES',
+        pixelDensity: 'medium',
+        customLogo: null,
+        footerBrand: 'ICPC COMMUNITY NUSC',
+        socialFb: '@ICPC.NUSC',
+        socialIn: 'ICPC NUSC',
+        socialCf: 'NUSC_JUDGE',
+        trainees
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = getDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          trainees: Array.isArray(parsed.trainees) && parsed.trainees.length === 10
+            ? parsed.trainees
+            : def.trainees
+        };
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    let saveIndicatorTimer = null;
+    function saveState() {
+      const badge = document.getElementById('save-status-badge');
+      if (badge) {
+        badge.textContent = 'جاري الحفظ...';
+        badge.className = 'text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full';
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        showToast('تنبيه: مساحة المتصفح ممتلئة، حاول تقليل حجم الصور المرفوعة.');
+      }
+      clearTimeout(saveIndicatorTimer);
+      saveIndicatorTimer = setTimeout(() => {
+        if (badge) {
+          badge.textContent = 'تم الحفظ تلقائياً ✓';
+          badge.className = 'text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full';
+        }
+      }, 350);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // ==================== PIN LOCK LOGIC ====================
+    function initLockScreen() {
+      const overlay = document.getElementById('pin-lock-overlay');
+      const isUnlocked = sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+      if (!appState.pinEnabled || isUnlocked) {
+        overlay.classList.add('hidden');
+      } else {
+        overlay.classList.remove('hidden');
+        setTimeout(() => document.getElementById('pin-input')?.focus(), 100);
+      }
+    }
+
+    function handlePinTyping(val) {
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      if (val === appState.pinCode) {
+        verifyPin();
+      }
+    }
+
+    function verifyPin() {
+      const input = document.getElementById('pin-input');
+      const card = document.getElementById('pin-card');
+      const err = document.getElementById('pin-error-msg');
+      if (input.value.trim() === appState.pinCode) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+        document.getElementById('pin-lock-overlay').classList.add('hidden');
+        input.value = '';
+        showToast('أهلاً بك في لوحة تحكم ICPC Community NUSC!');
+      } else {
+        err.classList.remove('hidden');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+        input.select();
+      }
+    }
+
+    function lockNow() {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      appState.pinEnabled = true;
+      saveState();
+      closeSettingsModal();
+      document.getElementById('pin-lock-overlay').classList.remove('hidden');
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-input').focus();
+    }
+
+    // ==================== RANK STYLING HELPERS ====================
+    function getRankPalette(rank) {
+      if (rank === 1) return { border: '#F5B323', badgeBg: '#F5B323', badgeText: '#1B2A41', icon: '👑', label: 'GOLD' };
+      if (rank === 2) return { border: '#CBD5E1', badgeBg: '#CBD5E1', badgeText: '#1B2A41', icon: '🥈', label: 'SILVER' };
+      if (rank === 3) return { border: '#D97706', badgeBg: '#D97706', badgeText: '#FBF3E4', icon: '🥉', label: 'BRONZE' };
+      return { border: '#FBF3E4', badgeBg: '#1F5FBF', badgeText: '#FBF3E4', icon: '⭐', label: 'TOP 10' };
+    }
+
+    function isArabicText(str) {
+      return /[\u0600-\u06FF]/.test(str || '');
+    }
+
+    // ==================== PIXEL DECORATIONS SVG ====================
+    function getBackgroundDecorSVG(density) {
+      if (density === 'none') return '';
+      const showExtra = density === 'medium' || density === 'rich';
+      const showRich = density === 'rich';
+
+      return `
+        <svg class="absolute inset-0 w-full h-full pointer-events-none pixelated" viewBox="0 0 1080 1080" fill="none">
+          <!-- Circuit Lines Edges -->
+          <path d="M0 190 H65 L90 215 H140" stroke="#1F5FBF" stroke-width="5" opacity="0.65"/>
+          <rect x="138" y="208" width="14" height="14" fill="#F5B323" opacity="0.85"/>
+          <path d="M1080 210 H1005 L980 235 H930" stroke="#1F5FBF" stroke-width="5" opacity="0.65"/>
+          <rect x="916" y="228" width="14" height="14" fill="#C62828" opacity="0.85"/>
+          <path d="M0 865 H75 L105 835 H160" stroke="#1F5FBF" stroke-width="5" opacity="0.65"/>
+          <rect x="160" y="828" width="14" height="14" fill="#1F5FBF"/>
+          <path d="M1080 850 H1000 L970 820 H915" stroke="#F5B323" stroke-width="4" opacity="0.55"/>
+          <rect x="900" y="813" width="14" height="14" fill="#F5B323"/>
+
+          <!-- Red Pixel Balloon (Left) -->
+          <g transform="translate(82, 320)">
+            <rect x="16" y="0" width="24" height="8" fill="#C62828"/>
+            <rect x="8" y="8" width="40" height="8" fill="#C62828"/>
+            <rect x="0" y="16" width="56" height="32" fill="#C62828"/>
+            <rect x="8" y="48" width="40" height="8" fill="#C62828"/>
+            <rect x="16" y="56" width="24" height="8" fill="#C62828"/>
+            <rect x="12" y="18" width="8" height="14" fill="#FBF3E4" opacity="0.75"/>
+            <rect x="24" y="64" width="8" height="6" fill="#F5B323"/>
+            <path d="M28 70 V90 H22 V110 H28 V124" stroke="#FBF3E4" stroke-width="4" opacity="0.65"/>
+          </g>
+
+          <!-- Golden Pixel Balloon (Right) -->
+          <g transform="translate(938, 405)">
+            <rect x="16" y="0" width="24" height="8" fill="#F5B323"/>
+            <rect x="8" y="8" width="40" height="8" fill="#F5B323"/>
+            <rect x="0" y="16" width="56" height="32" fill="#F5B323"/>
+            <rect x="8" y="48" width="40" height="8" fill="#F5B323"/>
+            <rect x="16" y="56" width="24" height="8" fill="#F5B323"/>
+            <rect x="12" y="18" width="8" height="14" fill="#FBF3E4" opacity="0.8"/>
+            <rect x="24" y="64" width="8" height="6" fill="#C62828"/>
+            <path d="M28 70 V90 H34 V110 H28 V124" stroke="#FBF3E4" stroke-width="4" opacity="0.65"/>
+          </g>
+
+          ${showExtra ? `
+          <!-- Pixel Microchip (Bottom Left) -->
+          <g transform="translate(84, 625)" opacity="0.88">
+            <rect x="16" y="16" width="48" height="48" fill="#1F5FBF" stroke="#FBF3E4" stroke-width="4"/>
+            <rect x="28" y="28" width="24" height="24" fill="#F5B323"/>
+            <rect x="24" y="4" width="6" height="12" fill="#FBF3E4"/>
+            <rect x="38" y="4" width="6" height="12" fill="#FBF3E4"/>
+            <rect x="52" y="4" width="6" height="12" fill="#FBF3E4"/>
+            <rect x="24" y="64" width="6" height="12" fill="#FBF3E4"/>
+            <rect x="38" y="64" width="6" height="12" fill="#FBF3E4"/>
+            <rect x="52" y="64" width="6" height="12" fill="#FBF3E4"/>
+            <rect x="4" y="24" width="12" height="6" fill="#FBF3E4"/>
+            <rect x="4" y="38" width="12" height="6" fill="#FBF3E4"/>
+            <rect x="4" y="52" width="12" height="6" fill="#FBF3E4"/>
+            <rect x="64" y="24" width="12" height="6" fill="#FBF3E4"/>
+            <rect x="64" y="38" width="12" height="6" fill="#FBF3E4"/>
+            <rect x="64" y="52" width="12" height="6" fill="#FBF3E4"/>
+          </g>
+
+          <!-- Pixel Open Book (Bottom Right) -->
+          <g transform="translate(914, 645)" opacity="0.9">
+            <rect x="6" y="14" width="34" height="44" fill="#FBF3E4"/>
+            <rect x="44" y="14" width="34" height="44" fill="#FBF3E4"/>
+            <rect x="38" y="12" width="8" height="48" fill="#C62828"/>
+            <rect x="12" y="22" width="20" height="4" fill="#1F5FBF"/>
+            <rect x="12" y="32" width="20" height="4" fill="#1F5FBF"/>
+            <rect x="50" y="22" width="20" height="4" fill="#1F5FBF"/>
+            <rect x="50" y="32" width="20" height="4" fill="#1F5FBF"/>
+          </g>
+
+          <!-- Green Checkmark AC -->
+          <g transform="translate(148, 495)" opacity="0.9">
+            <rect x="0" y="24" width="10" height="10" fill="#22c55e"/>
+            <rect x="10" y="34" width="10" height="10" fill="#22c55e"/>
+            <rect x="20" y="24" width="10" height="10" fill="#22c55e"/>
+            <rect x="30" y="14" width="10" height="10" fill="#22c55e"/>
+            <rect x="40" y="4" width="10" height="10" fill="#22c55e"/>
+          </g>
+
+          <!-- Code Brackets </> -->
+          <g transform="translate(910, 305)" fill="#FBF3E4" opacity="0.55">
+            <rect x="16" y="0" width="8" height="8"/><rect x="8" y="8" width="8" height="8"/>
+            <rect x="0" y="16" width="8" height="8"/><rect x="8" y="24" width="8" height="8"/>
+            <rect x="16" y="32" width="8" height="8"/>
+            <rect x="48" y="0" width="8" height="8"/><rect x="56" y="8" width="8" height="8"/>
+            <rect x="64" y="16" width="8" height="8"/><rect x="56" y="24" width="8" height="8"/>
+            <rect x="48" y="32" width="8" height="8"/>
+          </g>
+          ` : ''}
+
+          ${showRich ? `
+          <!-- Extra Rich Pixel Stars & Sparkles -->
+          <g transform="translate(360, 125)" fill="#F5B323">
+            <rect x="10" y="0" width="6" height="26"/><rect x="0" y="10" width="26" height="6"/>
+          </g>
+          <g transform="translate(690, 155)" fill="#F5B323">
+            <rect x="10" y="0" width="6" height="26"/><rect x="0" y="10" width="26" height="6"/>
+          </g>
+          <rect x="215" y="750" width="12" height="12" fill="#F5B323"/>
+          <rect x="195" y="772" width="8" height="8" fill="#C62828"/>
+          <rect x="850" y="745" width="12" height="12" fill="#1F5FBF"/>
+          <rect x="872" y="768" width="8" height="8" fill="#F5B323"/>
+          <g transform="translate(175, 275)" fill="#FBF3E4" opacity="0.65">
+            <rect x="6" y="0" width="4" height="16"/><rect x="0" y="6" width="16" height="4"/>
+          </g>
+          <g transform="translate(880, 565)" fill="#F5B323" opacity="0.8">
+            <rect x="6" y="0" width="4" height="16"/><rect x="0" y="6" width="16" height="4"/>
+          </g>
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    // ==================== RENDER WORKSPACE ====================
+    function syncGlobalInputs() {
+      document.getElementById('global-sheet').value = appState.sheetTitle;
+      document.getElementById('global-level').value = appState.levelTitle;
+      document.getElementById('global-count').value = appState.rankCount;
+      document.getElementById('global-density').value = appState.pixelDensity;
+      document.getElementById('cards-count-pill').textContent = appState.rankCount;
+
+      const clearBtn = document.getElementById('btn-clear-logo');
+      if (appState.customLogo) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      const btnNavy = document.getElementById('btn-theme-navy');
+      const btnCream = document.getElementById('btn-theme-cream');
+      if (appState.theme === 'navy') {
+        btnNavy.className = 'py-1.5 px-2 rounded-lg border-2 border-[#F5B323] bg-[#1B2A41] text-[#FBF3E4] text-[11px] font-bold cursor-pointer';
+        btnCream.className = 'py-1.5 px-2 rounded-lg border border-slate-600 bg-[#FBF3E4] text-[#1B2A41] text-[11px] font-bold cursor-pointer opacity-75';
+      } else {
+        btnCream.className = 'py-1.5 px-2 rounded-lg border-2 border-[#1F5FBF] bg-[#FBF3E4] text-[#1B2A41] text-[11px] font-bold cursor-pointer';
+        btnNavy.className = 'py-1.5 px-2 rounded-lg border border-slate-600 bg-[#1B2A41] text-[#FBF3E4] text-[11px] font-bold cursor-pointer opacity-75';
+      }
+    }
+
+    function buildCardPreviewHTML(item) {
+      const pal = getRankPalette(item.rank);
+      const isDark = appState.theme === 'navy';
+      const arabicName = isArabicText(item.name);
+      const bgStyle = isDark
+        ? 'background: radial-gradient(circle at 50% 47%, #1F5FBF 0%, #1B2A41 68%, #111b2b 100%);'
+        : 'background: radial-gradient(circle at 50% 47%, #fffaf0 0%, #FBF3E4 75%, #f0e2c8 100%);';
+
+      const logoBlock = appState.customLogo
+        ? `<img src="${appState.customLogo}" alt="Logo" class="h-10 w-auto object-contain rounded-lg bg-white/95 p-1 border border-[#F5B323]" />`
+        : `<div class="flex items-center gap-1.5 bg-[#111b2b]/90 border border-[#FBF3E4] px-2 py-1 rounded-lg">
+            <svg class="w-5 h-5 pixelated shrink-0" viewBox="0 0 24 24" fill="none">
+              <rect x="1" y="9" width="7" height="9" fill="#1F5FBF" stroke="#FBF3E4" stroke-width="1"/>
+              <rect x="3" y="11" width="3" height="5" fill="#F5B323"/>
+              <rect x="9" y="10" width="6" height="8" fill="#FBF3E4"/>
+              <rect x="11.5" y="10" width="1" height="8" fill="#C62828"/>
+              <rect x="17" y="4" width="5" height="6" fill="#C62828"/>
+              <rect x="19" y="10" width="1" height="7" fill="#FBF3E4"/>
+              <rect x="9" y="2" width="6" height="5" fill="#F5B323"/>
+            </svg>
+            <div class="text-right leading-none font-pixel">
+              <div class="text-[8px] text-[#FBF3E4]">ICPC</div>
+              <div class="text-[6px] text-[#F5B323]">COMMUNITY</div>
+              <div class="text-[7px] text-[#FBF3E4]">NUSC</div>
+            </div>
+          </div>`;
+
+      const sheetCombined = [appState.sheetTitle, appState.levelTitle].filter(Boolean).join(' • ');
+
+      return `
+        <div dir="ltr" class="relative w-full aspect-square rounded-xl overflow-hidden select-none flex flex-col justify-between p-4 sm:p-5 border border-slate-700/80 shadow-inner" style="${bgStyle}">
+          ${getBackgroundDecorSVG(appState.pixelDensity)}
+
+          <!-- Top Header -->
+          <div class="relative z-10 flex items-start justify-between gap-2">
+            <div class="text-left">
+              <div class="font-pixel font-bold text-sm sm:text-base leading-tight ${isDark ? 'text-[#FBF3E4]' : 'text-[#1B2A41]'}"
+                style="text-shadow: ${isDark ? '2px 2px 0 #111b2b' : '2px 2px 0 #F5B323'};">
+                WEEKLY<br>STANDING
+              </div>
+              ${sheetCombined ? `
+                <div class="mt-1 inline-block font-pixel text-[8px] sm:text-[9px] font-bold px-2 py-0.5 rounded bg-[#1F5FBF] text-[#FBF3E4] border border-[#F5B323]">
+                  ${escapeHtml(sheetCombined)}
+                </div>
+              ` : ''}
+            </div>
+            ${logoBlock}
+          </div>
+
+          <!-- Center Photo Frame -->
+          <div class="relative z-10 flex flex-col items-center my-auto">
+            <div class="relative group cursor-pointer" onclick="triggerCardPhotoUpload(${item.rank - 1})" title="اضغط لرفع أو تغيير صورة المتدرب">
+              <!-- Corner Brackets -->
+              <div class="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 border-t-2 border-l-2" style="border-color:${pal.border}"></div>
+              <div class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 border-t-2 border-r-2" style="border-color:${pal.border}"></div>
+              <div class="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 border-b-2 border-l-2" style="border-color:${pal.border}"></div>
+              <div class="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 border-b-2 border-r-2" style="border-color:${pal.border}"></div>
+
+              <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-xl overflow-hidden bg-[#111b2b] relative"
+                style="border: 3px solid ${isDark ? pal.border : '#1B2A41'}; box-shadow: 0 0 20px rgba(31,95,191,0.45);">
+                <img src="${item.photo}" alt="${escapeHtml(item.name)}"
+                  class="w-full h-full object-cover transition-transform duration-100"
+                  style="transform: scale(${item.zoom / 100}) translateY(${item.offsetY}%);" />
+                <div class="absolute inset-0 bg-[#1B2A41]/75 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-center p-2">
+                  <span class="text-lg">📷</span>
+                  <span class="text-[10px] font-bold" dir="rtl">اضغط لتغيير الصورة</span>
+                </div>
+              </div>
+
+              <!-- Rank Pill -->
+              <div class="absolute -top-2 -left-2 px-2 py-0.5 rounded-md font-pixel font-bold text-[10px] border border-[#FBF3E4] flex items-center gap-1"
+                style="background:${pal.badgeBg}; color:${pal.badgeText}; box-shadow: 2px 2px 0 #111b2b;">
+                <span>${pal.icon}</span>
+                <span>#${item.rank}</span>
+              </div>
+
+              <!-- Solved Score Badge -->
+              ${item.showScore && item.score.trim() ? `
+                <div class="absolute -bottom-2 -right-2 bg-[#C62828] text-[#FBF3E4] border border-[#FBF3E4] px-2 py-0.5 rounded font-pixel font-bold text-[8px] sm:text-[9px]"
+                  style="box-shadow: 2px 2px 0 #111b2b;">
+                  ${escapeHtml(item.score)}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Trainee Name & Rank Subtitle -->
+            <div class="mt-3 text-center px-2 w-full">
+              <div dir="${arabicName ? 'rtl' : 'ltr'}"
+                class="${arabicName ? 'font-display-ar font-black text-xl sm:text-2xl' : 'font-display-en font-black text-xl sm:text-2xl tracking-wide'} uppercase truncate ${isDark ? 'text-[#FBF3E4]' : 'text-[#1B2A41]'}"
+                style="text-shadow: ${isDark ? '0 2px 0 #111b2b' : '0 2px 0 #F5B323'};">
+                ${escapeHtml(item.name || 'TRAINEE NAME')}
+              </div>
+              <div class="font-script font-bold text-lg sm:text-xl leading-none mt-0.5 ${isDark ? 'text-[#F5B323]' : 'text-[#C62828]'}">
+                ${escapeHtml(item.subtitle)}
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Bar -->
+          <div class="relative z-10 flex justify-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border ${isDark ? 'bg-[#111b2b]/80 border-[#FBF3E4]/25 text-[#FBF3E4]' : 'bg-[#1B2A41] border-[#1F5FBF] text-[#FBF3E4]'}">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#1F5FBF] text-[8px] flex items-center justify-center font-bold">f</span>
+              <span class="w-3.5 h-3.5 rounded-full bg-[#C62828] text-[8px] flex items-center justify-center font-bold">in</span>
+              <span class="w-3.5 h-3.5 rounded-full bg-[#F5B323] text-[#1B2A41] text-[8px] flex items-center justify-center font-bold">◈</span>
+              <span class="font-pixel text-[8px] tracking-wider">${escapeHtml(appState.footerBrand)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEditGrid() {
+      const container = document.getElementById('edit-grid-container');
+      container.innerHTML = '';
+
+      const visibleTrainees = appState.trainees.slice(0, appState.rankCount);
+      visibleTrainees.forEach((item, idx) => {
+        const pal = getRankPalette(item.rank);
+        const cardWrapper = document.createElement('div');
+        cardWrapper.className = 'bg-[#1B2A41] border-2 border-slate-700/90 hover:border-[#F5B323]/70 rounded-2xl p-3.5 flex flex-col gap-3 shadow-xl transition';
+
+        cardWrapper.innerHTML = `
+          <!-- Card Top Header & Download Button -->
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="font-pixel text-xs px-2.5 py-1 rounded-lg font-bold" style="background:${pal.badgeBg}; color:${pal.badgeText};">
+                ${pal.icon} #${item.rank}
+              </span>
+              <span class="text-xs font-bold text-slate-300">${escapeHtml(item.subtitle)}</span>
+            </div>
+            <button onclick="downloadSingleCard(${idx})"
+              class="bg-[#F5B323] hover:bg-[#e0a019] text-[#1B2A41] font-extrabold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer shadow">
+              <span>⬇️ تحميل</span>
+            </button>
+          </div>
+
+          <!-- Live 1:1 Card Visual -->
+          <div id="card-preview-slot-${idx}">
+            ${buildCardPreviewHTML(item)}
+          </div>
+
+          <!-- Inline Quick Controls -->
+          <div class="bg-[#111b2b] p-3 rounded-xl border border-slate-700/80 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-0.5">اسم المتدرب</label>
+                <input type="text" value="${escapeAttr(item.name)}"
+                  oninput="updateTraineeField(${idx}, 'name', this.value)"
+                  placeholder="الاسم بالعربي أو الإنجليزي"
+                  class="w-full bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-0.5">نص المركز (Subtitle)</label>
+                <input type="text" value="${escapeAttr(item.subtitle)}"
+                  oninput="updateTraineeField(${idx}, 'subtitle', this.value)"
+                  class="w-full bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none" />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="flex-1">
+                <label class="block text-[10px] font-bold text-slate-400 mb-0.5">شارة الحلول / النقاط</label>
+                <input type="text" value="${escapeAttr(item.score)}"
+                  oninput="updateTraineeField(${idx}, 'score', this.value)"
+                  placeholder="26/26 SOLVED"
+                  class="w-full bg-[#0b1120] border border-slate-600 focus:border-[#F5B323] rounded-lg px-2.5 py-1 text-xs font-bold text-white outline-none" />
+              </div>
+              <label class="pt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#F5B323] cursor-pointer shrink-0">
+                <input type="checkbox" ${item.showScore ? 'checked' : ''}
+                  onchange="updateTraineeField(${idx}, 'showScore', this.checked)"
+                  class="accent-[#F5B323] w-3.5 h-3.5 cursor-pointer" />
+                <span>إظهار</span>
+              </label>
+            </div>
+
+            <!-- Zoom & Vertical Offset Sliders -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-800">
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>تقريب الصورة</span>
+                  <span id="zoom-label-${idx}">${item.zoom}%</span>
+                </div>
+                <input type="range" min="100" max="180" value="${item.zoom}"
+                  oninput="updateTraineePhotoAdjust(${idx}, 'zoom', this.value)"
+                  class="w-full accent-[#F5B323] h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>تحريك رأسي (Y)</span>
+                  <span id="offset-label-${idx}">${item.offsetY}%</span>
+                </div>
+                <input type="range" min="-35" max="35" value="${item.offsetY}"
+                  oninput="updateTraineePhotoAdjust(${idx}, 'offsetY', this.value)"
+                  class="w-full accent-[#F5B323] h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden File Input per Card -->
+          <input type="file" id="card-file-input-${idx}" accept="image/*" class="hidden"
+            onchange="handleCardPhotoSelected(${idx}, event)" />
+        `;
+
+        container.appendChild(cardWrapper);
+      });
+    }
+
+    function renderFacebookPreview() {
+      const grid = document.getElementById('fb-album-grid');
+      const captionSheet = document.getElementById('fb-caption-sheet');
+      captionSheet.textContent = [appState.sheetTitle, appState.levelTitle].filter(Boolean).join(' • ') || 'WEEKLY SHEET';
+
+      grid.innerHTML = '';
+      const count = appState.rankCount;
+      const shownCount = Math.min(count, 5);
+      const remaining = count - 5;
+
+      for (let i = 0; i < shownCount; i++) {
+        const item = appState.trainees[i];
+        const isTopRow = i < 2;
+        const cell = document.createElement('div');
+        cell.className = `${isTopRow ? 'col-span-3' : 'col-span-2'} relative overflow-hidden cursor-pointer group`;
+        cell.onclick = () => setViewMode('grid');
+
+        cell.innerHTML = buildCardPreviewHTML(item);
+
+        // Add "+N" overlay on the 5th card if count > 5
+        if (i === 4 && remaining > 0) {
+          const overlay = document.createElement('div');
+          overlay.className = 'absolute inset-0 z-20 bg-black/65 flex items-center justify-center';
+          overlay.innerHTML = `<span class="font-display-en font-black text-4xl sm:text-5xl text-white">+${remaining}</span>`;
+          cell.appendChild(overlay);
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+
+    function refreshAllViews() {
+      syncGlobalInputs();
+      if (appState.viewMode === 'fb') {
+        document.getElementById('edit-grid-container').classList.add('hidden');
+        document.getElementById('fb-preview-container').classList.remove('hidden');
+        document.getElementById('btn-mode-fb').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1F5FBF] text-white';
+        document.getElementById('btn-mode-grid').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white';
+        renderFacebookPreview();
+      } else {
+        document.getElementById('fb-preview-container').classList.add('hidden');
+        document.getElementById('edit-grid-container').classList.remove('hidden');
+        document.getElementById('btn-mode-grid').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1F5FBF] text-white';
+        document.getElementById('btn-mode-fb').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white';
+        renderEditGrid();
+      }
+    }
+
+    // ==================== STATE MUTATIONS ====================
+    function setViewMode(mode) {
+      appState.viewMode = mode;
+      saveState();
+      refreshAllViews();
+    }
+
+    function updateGlobal(field, value) {
+      appState[field] = value;
+      saveState();
+      refreshAllViews();
+    }
+
+    function changeRankCount(count) {
+      appState.rankCount = Math.min(10, Math.max(3, count));
+      saveState();
+      refreshAllViews();
+    }
+
+    function setTheme(theme) {
+      appState.theme = theme;
+      saveState();
+      refreshAllViews();
+    }
+
+    function updateTraineeField(idx, field, value) {
+      appState.trainees[idx][field] = value;
+      saveState();
+      const slot = document.getElementById(`card-preview-slot-${idx}`);
+      if (slot) slot.innerHTML = buildCardPreviewHTML(appState.trainees[idx]);
+    }
+
+    function updateTraineePhotoAdjust(idx, prop, val) {
+      appState.trainees[idx][prop] = parseInt(val, 10);
+      saveState();
+      const lbl = document.getElementById(prop === 'zoom' ? `zoom-label-${idx}` : `offset-label-${idx}`);
+      if (lbl) lbl.textContent = `${val}%`;
+      const slot = document.getElementById(`card-preview-slot-${idx}`);
+      if (slot) slot.innerHTML = buildCardPreviewHTML(appState.trainees[idx]);
+    }
+
+    function triggerCardPhotoUpload(idx) {
+      document.getElementById(`card-file-input-${idx}`)?.click();
+    }
+
+    function handleCardPhotoSelected(idx, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 720, (dataUrl) => {
+        appState.trainees[idx].photo = dataUrl;
+        appState.trainees[idx].zoom = 100;
+        appState.trainees[idx].offsetY = 0;
+        saveState();
+        renderEditGrid();
+        showToast(`تم تحديث صورة المركز #${idx + 1} وحفظها!`);
+      });
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 400, (dataUrl) => {
+        appState.customLogo = dataUrl;
+        saveState();
+        refreshAllViews();
+        showToast('تم رفع وحفظ لوجو الكوميونتي!');
+      });
+    }
+
+    function clearCustomLogo() {
+      appState.customLogo = null;
+      saveState();
+      refreshAllViews();
+      showToast('تمت العودة للوجو البيكسل الافتراضي');
+    }
+
+    // Resize uploaded images nicely so localStorage stays lightweight & fast
+    function compressImageFile(file, maxDim, callback) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+            else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/png', 0.92));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== SETTINGS & RESET MODALS ====================
+    function openSettingsModal() {
+      document.getElementById('setting-pin-enabled').checked = appState.pinEnabled;
+      document.getElementById('setting-pin-value').value = appState.pinCode;
+      document.getElementById('setting-footer-brand').value = appState.footerBrand;
+      document.getElementById('setting-social-fb').value = appState.socialFb;
+      document.getElementById('setting-social-in').value = appState.socialIn;
+      document.getElementById('setting-social-cf').value = appState.socialCf;
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function togglePinEnabled(enabled) {
+      appState.pinEnabled = enabled;
+      saveState();
+      showToast(enabled ? 'تم تفعيل قفل PIN' : 'تم إيقاف قفل PIN');
+    }
+
+    function saveNewPin() {
+      const val = document.getElementById('setting-pin-value').value.trim();
+      if (val.length < 4) {
+        showToast('يرجى إدخال 4 أرقام على الأقل');
+        return;
+      }
+      appState.pinCode = val;
+      appState.pinEnabled = true;
+      document.getElementById('setting-pin-enabled').checked = true;
+      saveState();
+      showToast('تم تحديث رمز الدخول (PIN) بنجاح!');
+    }
+
+    function resetAllToDefault() {
+      closeSettingsModal();
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function executeReset() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = getDefaultState();
+      saveState();
+      closeConfirmModal();
+      refreshAllViews();
+      showToast('تمت إعادة ضبط جميع الإعدادات والبيانات!');
+    }
+
+    // ==================== COPY STANDALONE HTML FOR GITHUB/VERCEL ====================
+    function copySourceCode() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const textarea = document.createElement('textarea');
+      textarea.value = fullHtml;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ كود index.html بالكامل! الصقه في GitHub / Vercel للحصول على رابطك الثابت.');
+      } catch (e) {
+        showToast('تعذر النسخ التلقائي، استخدم Ctrl+U ثم Ctrl+A لنسخ الكود.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ==================== NATIVE 1080x1080 CANVAS PNG RENDERER ====================
+    async function renderCardToHighResPNG(item) {
+      await document.fonts.ready;
+      const canvas = document.getElementById('export-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1080, H = 1080;
+      const isDark = appState.theme === 'navy';
+      const pal = getRankPalette(item.rank);
+
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Background Gradient
+      const grad = ctx.createRadialGradient(W / 2, H * 0.47, 40, W / 2, H * 0.47, 740);
+      if (isDark) {
+        grad.addColorStop(0, '#1F5FBF');
+        grad.addColorStop(0.68, '#1B2A41');
+        grad.addColorStop(1, '#111b2b');
+      } else {
+        grad.addColorStop(0, '#fffaf0');
+        grad.addColorStop(0.75, '#FBF3E4');
+        grad.addColorStop(1, '#f0e2c8');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Subtle Pixel Grid
+      ctx.strokeStyle = isDark ? 'rgba(251, 243, 228, 0.045)' : 'rgba(27, 42, 65, 0.05)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 36) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y <= H; y += 36) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      // 3. Draw Background Pixel SVG Decorations
+      const decorMarkup = getBackgroundDecorSVG(appState.pixelDensity);
+      if (decorMarkup) {
+        const cleanSvg = decorMarkup.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+        const blob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            ctx.drawImage(img, 0, 0, W, H);
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = url;
+        });
+      }
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      // 4. Top-Left Header: WEEKLY STANDING + Sheet Badge
+      ctx.save();
+      ctx.font = 'bold 36px "Silkscreen", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = isDark ? '#111b2b' : '#F5B323';
+      ctx.fillText('WEEKLY', 60, 60);
+      ctx.fillText('STANDING', 60, 99);
+      ctx.fillStyle = isDark ? '#FBF3E4' : '#1B2A41';
+      ctx.fillText('WEEKLY', 56, 56);
+      ctx.fillText('STANDING', 56, 95);
+
+      const sheetCombined = [appState.sheetTitle, appState.levelTitle].filter(Boolean).join(' • ');
+      if (sheetCombined) {
+        const sy = 144;
+        ctx.font = 'bold 17px "Silkscreen", monospace';
+        const sW = ctx.measureText(sheetCombined).width + 28;
+        ctx.fillStyle = '#0f172a';
+        roundRect(59, sy + 3, sW, 36, 6); ctx.fill();
+        ctx.fillStyle = '#1F5FBF';
+        roundRect(56, sy, sW, 36, 6); ctx.fill();
+        ctx.strokeStyle = '#F5B323';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#FBF3E4';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sheetCombined, 70, sy + 19);
+      }
+      ctx.restore();
+
+      // 5. Top-Right Community Logo (Custom Image or Built-in Pixel Badge)
+      if (appState.customLogo) {
+        await new Promise((resolve) => {
+          const logoImg = new Image();
+          logoImg.onload = () => {
+            const maxH = 92;
+            const ratio = logoImg.width / logoImg.height;
+            const drawH = maxH;
+            const drawW = Math.min(280, maxH * ratio);
+            const lx = W - 56 - drawW;
+            const ly = 56;
+            ctx.save();
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            roundRect(lx - 8, ly - 8, drawW + 16, drawH + 16, 14);
+            ctx.fill();
+            ctx.strokeStyle = '#F5B323';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.drawImage(logoImg, lx, ly, drawW, drawH);
+            ctx.restore();
+            resolve();
+          };
+          logoImg.onerror = () => resolve();
+          logoImg.src = appState.customLogo;
+        });
+      } else {
+        ctx.save();
+        const bx = W - 56 - 255, by = 56, bw = 255, bh = 88;
+        ctx.fillStyle = '#1F5FBF';
+        roundRect(bx + 4, by + 4, bw, bh, 12); ctx.fill();
+        ctx.fillStyle = 'rgba(17, 27, 43, 0.92)';
+        roundRect(bx, by, bw, bh, 12); ctx.fill();
+        ctx.strokeStyle = '#FBF3E4';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const lx = bx + 16, ly = by + 18;
+        ctx.fillStyle = '#1F5FBF'; ctx.fillRect(lx, ly + 18, 16, 20);
+        ctx.fillStyle = '#F5B323'; ctx.fillRect(lx + 4, ly + 22, 8, 12);
+        ctx.fillStyle = '#FBF3E4'; ctx.fillRect(lx + 19, ly + 20, 14, 18);
+        ctx.fillStyle = '#C62828'; ctx.fillRect(lx + 25, ly + 20, 2, 18);
+        ctx.fillStyle = '#C62828'; ctx.fillRect(lx + 36, ly + 6, 12, 14);
+        ctx.fillStyle = '#FBF3E4'; ctx.fillRect(lx + 41, ly + 20, 2, 16);
+        ctx.fillStyle = '#F5B323'; ctx.fillRect(lx + 19, ly + 2, 14, 11);
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.font = 'bold 19px "Silkscreen", monospace';
+        ctx.fillStyle = '#FBF3E4';
+        ctx.fillText('ICPC', bx + bw - 16, by + 13);
+        ctx.font = 'bold 14px "Silkscreen", monospace';
+        ctx.fillStyle = '#F5B323';
+        ctx.fillText('COMMUNITY', bx + bw - 16, by + 37);
+        ctx.font = 'bold 15px "Silkscreen", monospace';
+        ctx.fillStyle = '#FBF3E4';
+        ctx.fillText('NUSC', bx + bw - 16, by + 56);
+        ctx.restore();
+      }
+
+      // 6. Center Square Photo Frame (460x460)
+      const frameSize = 460;
+      const fx = (W - frameSize) / 2;
+      const fy = 264;
+
+      // Pixel Corner Brackets
+      ctx.save();
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 6;
+      const bLen = 32, bOff = 16;
+      ctx.beginPath(); ctx.moveTo(fx - bOff, fy - bOff + bLen); ctx.lineTo(fx - bOff, fy - bOff); ctx.lineTo(fx - bOff + bLen, fy - bOff); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx + frameSize + bOff - bLen, fy - bOff); ctx.lineTo(fx + frameSize + bOff, fy - bOff); ctx.lineTo(fx + frameSize + bOff, fy - bOff + bLen); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx - bOff, fy + frameSize + bOff - bLen); ctx.lineTo(fx - bOff, fy + frameSize + bOff); ctx.lineTo(fx - bOff + bLen, fy + frameSize + bOff); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx + frameSize + bOff - bLen, fy + frameSize + bOff); ctx.lineTo(fx + frameSize + bOff, fy + frameSize + bOff); ctx.lineTo(fx + frameSize + bOff, fy + frameSize + bOff - bLen); ctx.stroke();
+      ctx.restore();
+
+      // Photo Border & Glow
+      ctx.save();
+      ctx.shadowColor = 'rgba(31, 95, 191, 0.55)';
+      ctx.shadowBlur = 35;
+      ctx.fillStyle = isDark ? pal.border : '#1B2A41';
+      roundRect(fx - 6, fy - 6, frameSize + 12, frameSize + 12, 26);
+      ctx.fill();
+      ctx.restore();
+
+      // Photo Image
+      ctx.save();
+      roundRect(fx, fy, frameSize, frameSize, 22);
+      ctx.clip();
+      ctx.fillStyle = '#111b2b';
+      ctx.fillRect(fx, fy, frameSize, frameSize);
+
+      await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = img.width / img.height;
+          let drawW = frameSize, drawH = frameSize;
+          if (ratio > 1) drawW = frameSize * ratio;
+          else drawH = frameSize / ratio;
+          const sc = item.zoom / 100;
+          drawW *= sc;
+          drawH *= sc;
+          const dx = fx + (frameSize - drawW) / 2;
+          const dy = fy + (frameSize - drawH) / 2 + (frameSize * (item.offsetY / 100));
+          ctx.drawImage(img, dx, dy, drawW, drawH);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = item.photo;
+      });
+      ctx.restore();
+
+      // Rank Badge Top-Left of Photo
+      ctx.save();
+      ctx.font = 'bold 22px "Silkscreen", monospace';
+      const rStr = `#${item.rank}`;
+      const rW = 44 + ctx.measureText(rStr).width + 26;
+      const rx = fx - 16, ry = fy - 16;
+      ctx.fillStyle = '#111b2b';
+      roundRect(rx + 4, ry + 4, rW, 46, 12); ctx.fill();
+      ctx.fillStyle = pal.badgeBg;
+      roundRect(rx, ry, rW, 46, 12); ctx.fill();
+      ctx.strokeStyle = '#FBF3E4';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(pal.icon, rx + 12, ry + 24);
+      ctx.font = 'bold 22px "Silkscreen", monospace';
+      ctx.fillStyle = pal.badgeText;
+      ctx.fillText(rStr, rx + 46, ry + 24);
+      ctx.restore();
+
+      // Score Badge Bottom-Right of Photo
+      if (item.showScore && item.score.trim()) {
+        ctx.save();
+        ctx.font = 'bold 19px "Silkscreen", monospace';
+        const scStr = item.score.trim();
+        const scW = ctx.measureText(scStr).width + 32;
+        const scX = fx + frameSize - scW + 16;
+        const scY = fy + frameSize - 26;
+        ctx.fillStyle = '#111b2b';
+        roundRect(scX + 3, scY + 3, scW, 40, 8); ctx.fill();
+        ctx.fillStyle = '#C62828';
+        roundRect(scX, scY, scW, 40, 8); ctx.fill();
+        ctx.strokeStyle = '#FBF3E4';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#FBF3E4';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(scStr, scX + scW / 2, scY + 21);
+        ctx.restore();
+      }
+
+      // 7. Trainee Name & Rank Subtitle
+      ctx.save();
+      const nameVal = (item.name || 'TRAINEE NAME').toUpperCase();
+      const arabicName = isArabicText(nameVal);
+      const nameSize = arabicName ? (nameVal.length > 18 ? 54 : 66) : (nameVal.length > 16 ? 56 : 70);
+      ctx.font = arabicName ? `900 ${nameSize}px "Cairo", sans-serif` : `900 ${nameSize}px "Montserrat", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = isDark ? '#111b2b' : '#F5B323';
+      ctx.fillText(nameVal, W / 2, 762);
+      ctx.fillStyle = isDark ? '#FBF3E4' : '#1B2A41';
+      ctx.fillText(nameVal, W / 2, 757);
+
+      const subVal = item.subtitle || '';
+      if (subVal) {
+        const arabicSub = isArabicText(subVal);
+        ctx.font = arabicSub ? 'bold 36px "Cairo", sans-serif' : 'bold 52px "Caveat", cursive';
+        if (isDark) {
+          ctx.fillStyle = '#111b2b';
+          ctx.fillText(subVal, W / 2 + 2, 845);
+          ctx.fillStyle = '#F5B323';
+        } else {
+          ctx.fillStyle = '#C62828';
+        }
+        ctx.fillText(subVal, W / 2, 842);
+      }
+      ctx.restore();
+
+      // 8. Footer Pill
+      ctx.save();
+      const footerStr = appState.footerBrand || 'ICPC COMMUNITY NUSC';
+      ctx.font = 'bold 18px "Silkscreen", monospace';
+      const fTextW = ctx.measureText(footerStr).width;
+      const iconsW = 102;
+      const pillTotalW = iconsW + fTextW + 56;
+      const fpx = (W - pillTotalW) / 2;
+      const fpy = 968;
+
+      ctx.fillStyle = isDark ? 'rgba(17, 27, 43, 0.85)' : '#1B2A41';
+      roundRect(fpx, fpy, pillTotalW, 48, 24); ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(251, 243, 228, 0.25)' : '#1F5FBF';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const dotColors = ['#1F5FBF', '#C62828', '#F5B323'];
+      const dotLabels = ['f', 'in', '◈'];
+      dotColors.forEach((col, i) => {
+        const cx = fpx + 34 + i * 34;
+        const cy = fpy + 24;
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = i === 2 ? '#1B2A41' : '#FBF3E4';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(dotLabels[i], cx, cy + 1);
+      });
+
+      ctx.font = 'bold 18px "Silkscreen", monospace';
+      ctx.fillStyle = '#FBF3E4';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(footerStr, fpx + iconsW + 28, fpy + 25);
+      ctx.restore();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    async function downloadSingleCard(idx) {
+      const item = appState.trainees[idx];
+      showToast(`جاري تجهيز كارت المركز #${item.rank}...`);
+      const dataUrl = await renderCardToHighResPNG(item);
+      const link = document.createElement('a');
+      const safeName = (item.name || 'trainee').replace(/[^a-zA-Z0-9\u0600-\u06FF_-]/g, '_');
+      link.download = `ICPC_NUSC_Rank_${item.rank}_${safeName}.png`;
+      link.href = dataUrl;
+      link.click();
+      showToast(`تم تحميل كارت المركز #${item.rank} (1080×1080)!`);
+    }
+
+    async function downloadAllCards() {
+      const btn = document.getElementById('btn-download-all');
+      btn.disabled = true;
+      const count = appState.rankCount;
+      showToast(`جاري تحميل ${count} كروت بجودة 1080×1080...`);
+      try {
+        for (let i = 0; i < count; i++) {
+          const item = appState.trainees[i];
+          const dataUrl = await renderCardToHighResPNG(item);
+          const link = document.createElement('a');
+          const safeName = (item.name || 'trainee').replace(/[^a-zA-Z0-9\u0600-\u06FF_-]/g, '_');
+          link.download = `ICPC_NUSC_Rank_${item.rank}_${safeName}.png`;
+          link.href = dataUrl;
+          link.click();
+          await new Promise(r => setTimeout(r, 350));
+        }
+        showToast('تم تحميل جميع الكروت بنجاح! 🎉');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Escaping helpers
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/"/g, '&quot;');
+    }
+
+    // Boot
+    window.onload = function() {
+      initLockScreen();
+      refreshAllViews();
+    };
+  </script>
+</body>
+</html>
